@@ -466,6 +466,17 @@ export const FleetCol = styled.div`
   flex-direction: column;
   justify-content: space-between;
   gap: 18px;
+
+  @media (max-width: 900px) {
+    justify-content: flex-start;
+    padding-bottom: 28px;
+    border-bottom: 1px solid rgba(20, 27, 66, 0.1);
+
+    &:last-child {
+      padding-bottom: 0;
+      border-bottom: none;
+    }
+  }
 `;
 
 export const FleetTitle = styled.div`
@@ -495,6 +506,18 @@ export const FleetWireframe = styled.div<{
     width: 100%;
     max-height: clamp(220px, 32vh, 300px);
     object-fit: contain;
+  }
+
+  @media (max-width: 900px) {
+    order: 2;
+    background: rgba(20, 27, 66, 0.03);
+    border: 1px solid rgba(20, 27, 66, 0.08);
+    border-radius: 14px;
+    padding: 14px;
+
+    img {
+      max-height: 220px;
+    }
   }
 
   @media (min-width: 901px) {
@@ -747,11 +770,18 @@ export const DisciplineAsset = styled.div<{
       margin-bottom: 10px;
       margin-right: calc(-1 * clamp(24px, 3vw, 48px));
       img {
-        width: min(200, 70%);
+        width: min(200px, 70%);
         height: auto;
         filter: drop-shadow(0 14px 28px rgba(20, 27, 66, 0.25));
       }
     `}
+
+  @media (max-width: 900px) {
+    width: 100%;
+    justify-content: center;
+    margin-right: 0;
+    margin-bottom: 8px;
+  }
 `;
 
 /* ===== Metrics ===== */

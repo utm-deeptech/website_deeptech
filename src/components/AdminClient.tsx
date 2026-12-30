@@ -58,6 +58,7 @@ import {
   PortalToolbar,
   StatusBadge,
   ToolbarActions,
+  TwoColModalGrid,
 } from "@/styles/PortalStyles";
 
 type AdminTab =
@@ -1378,14 +1379,7 @@ export function AdminClient() {
             )}
 
             {activeTab === "batches" && (
-              <div
-                style={{
-                  display: "grid",
-                  gridTemplateColumns: "minmax(0, 1.45fr) minmax(300px, 1fr)",
-                  gap: "24px",
-                  alignItems: "start",
-                }}
-              >
+              <TwoColModalGrid>
                 <div>
                   <label style={{ marginTop: 0 }}>
                     Click anywhere on the photo to set pin coordinates ({newPinX}
@@ -1670,18 +1664,11 @@ export function AdminClient() {
                     </div>
                   )}
                 </div>
-              </div>
+              </TwoColModalGrid>
             )}
 
             {activeTab === "community" && (
-              <div
-                style={{
-                  display: "grid",
-                  gridTemplateColumns: "minmax(0, 1.35fr) minmax(320px, 1fr)",
-                  gap: "24px",
-                  alignItems: "start",
-                }}
-              >
+              <TwoColModalGrid>
                 <div>
                   <label style={{ marginTop: 0 }}>Hero Banner Preview</label>
                   <div
@@ -2007,7 +1994,7 @@ export function AdminClient() {
                     </PrimaryButton>
                   </div>
                 </div>
-              </div>
+              </TwoColModalGrid>
             )}
 
             <ModalActions>

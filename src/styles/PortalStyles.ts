@@ -439,6 +439,10 @@ export const ModalBox = styled.div<{ $wide?: boolean; $full?: boolean }>`
   overflow-y: auto;
   box-shadow: 0 24px 64px rgba(0, 0, 0, 0.25);
 
+  @media (max-width: 640px) {
+    padding: 20px;
+  }
+
   h3 {
     font-size: 20px;
     margin-bottom: 18px;
@@ -477,6 +481,22 @@ export const ModalRow = styled.div`
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 12px;
+
+  @media (max-width: 640px) {
+    grid-template-columns: 1fr;
+  }
+`;
+
+export const TwoColModalGrid = styled.div`
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(300px, 1fr);
+  gap: 24px;
+  align-items: start;
+
+  @media (max-width: 820px) {
+    grid-template-columns: 1fr;
+    gap: 18px;
+  }
 `;
 
 export const ModalActions = styled.div`
