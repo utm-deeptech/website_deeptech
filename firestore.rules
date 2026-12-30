@@ -23,8 +23,15 @@ service cloud.firestore {
       return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.department;
     }
 
+    function isAdminEmail() {
+      return isUtm()
+             && request.auth.token.email in [
+               'ihanas2002@graduate.utm.my'
+             ];
+    }
+
     function isAdmin() {
-      return isSignedIn() && getUserRole() == 'admin';
+      return isSignedIn() && (getUserRole() == 'admin' || isAdminEmail());
     }
 
     function isLeadOf(dept) {
@@ -77,9 +84,13 @@ service cloud.firestore {
     // - Only admins can change roles
     match /users/{userId} {
       allow read: if isSignedIn();
-      allow create: if isSignedIn()
-                    && request.auth.uid == userId
-                    && request.resource.data.role == 'member';
+      allow create: if isAdmin()
+                    || (isSignedIn()
+                        && request.auth.uid == userId
+                        && (request.resource.data.role == 'member'
+                            || (isAdminEmail() && request.resource.data.role == 'admin')
+                            || (exists(/databases/$(database)/documents/users/$(request.auth.token.email))
+                                && request.resource.data.role == get(/databases/$(database)/documents/users/$(request.auth.token.email)).data.role)));
       allow update, delete: if isAdmin();
     }
 
@@ -129,6 +140,39 @@ service cloud.firestore {
                          == getAfter(/databases/$(database)/documents/items/$(itemId)).data.quantity);
         allow update, delete: if false;
       }
+    }
+
+    // CMS collections (events/programs, announcements/recruitment, research papers, sponsors)
+    // - Anyone can read public content
+    // - Admins and leads can create, update (hide/archive), and delete
+    match /announcements/{docId} {
+      allow read: if true;
+      allow write: if isUtm() && (isAdmin() || getUserRole() == 'lead');
+    }
+
+    match /programs/{docId} {
+      allow read: if true;
+      allow write: if isUtm() && (isAdmin() || getUserRole() == 'lead');
+    }
+
+    match /papers/{docId} {
+      allow read: if true;
+      allow write: if isUtm() && (isAdmin() || getUserRole() == 'lead');
+    }
+
+    match /sponsors/{docId} {
+      allow read: if true;
+      allow write: if isUtm() && (isAdmin() || getUserRole() == 'lead');
+    }
+
+    match /batches/{docId} {
+      allow read: if true;
+      allow write: if isUtm() && (isAdmin() || getUserRole() == 'lead');
+    }
+
+    match /community/{docId} {
+      allow read: if true;
+      allow write: if isUtm() && (isAdmin() || getUserRole() == 'lead');
     }
   }
 }

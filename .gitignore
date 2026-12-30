@@ -65,6 +65,12 @@ node_modules/
 # dotenv environment variables file
 .env
 
+# Next.js
+.next/
+out/
+next-env.d.ts
+tsconfig.tsbuildinfo
+
 # dataconnect generated files
 .dataconnect
 .codex
