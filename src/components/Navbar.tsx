@@ -91,9 +91,6 @@ export function Navbar() {
             >
               Sponsors
             </Link>
-            <Link href="/#announcements" onClick={closeMenu}>
-              Join Us
-            </Link>
             {user && (
               <Link
                 href="/inventory"
