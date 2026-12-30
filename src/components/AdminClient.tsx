@@ -1141,7 +1141,7 @@ export function AdminClient() {
                   <option value="pcb">Electronics / PCB</option>
                   <option value="cv">Programming / Vision</option>
                 </select>
-                <label>Poster image (optional — URL or upload)</label>
+                <label>Poster image (optional, URL or upload)</label>
                 <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
                   <input
                     type="text"

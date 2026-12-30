@@ -384,7 +384,7 @@ export function AboutView() {
               <TimelineCard>
                 <h3>Orca AUV, ROVEN ROV, SAUVC &amp; MUVEC</h3>
                 <p>
-                  Engineered our dual fleet—Orca AUV and ROVEN ROV—with custom
+                  Engineered our dual fleet, Orca AUV and ROVEN ROV, with custom
                   STM32 PCBs, omnidrive thrusters, and ROS2 autonomy as we
                   prepare for SAUVC 2027 and MUVEC 27.
                 </p>

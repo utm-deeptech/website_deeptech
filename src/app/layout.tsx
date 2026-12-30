@@ -7,7 +7,7 @@ import { PageShell } from "@/components/PageShell";
 import { ThemeProviderWrapper } from "@/styles/ThemeProviderWrapper";
 
 export const metadata: Metadata = {
-  title: "UTM DeepTech — Autonomous Underwater Robotics",
+  title: "UTM DeepTech, Autonomous Underwater Robotics",
   description:
     "UTM DeepTech is an elite student-led deep-tech innovation hub at Universiti Teknologi Malaysia, pioneering autonomous underwater vehicle technology for international competition.",
   icons: {

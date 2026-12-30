@@ -86,7 +86,7 @@ export function ProgramsSection() {
         </SectionHeading>
         <SectionLead className="reveal">
           Our workshops are taught by team members who&apos;ve built real
-          systems — not textbooks. Hands-on, practical, and industry-relevant.
+          systems, not textbooks. Hands-on, practical, and industry-relevant.
         </SectionLead>
 
         {activeItems.length === 0 ? (

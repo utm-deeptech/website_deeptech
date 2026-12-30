@@ -36,7 +36,7 @@ export function ContactSection() {
             <SectionLead $light>
               Whether you&apos;re an industry partner looking to collaborate, an
               organization interested in sponsoring, or just want to follow what
-              we&apos;re building — reach out.
+              we&apos;re building, reach out.
             </SectionLead>
 
             <ContactOptions>

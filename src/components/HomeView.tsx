@@ -132,7 +132,7 @@ export function HomeView() {
             </HeroTitle>
 
             <HeroSubtitle className="animate-up delay-2">
-              Malaysia&apos;s elite autonomous underwater robotics team —
+              Malaysia&apos;s elite autonomous underwater robotics team,
               building world-class AUVs, pushing the frontier of deep-tech, and
               producing the engineers of tomorrow.
             </HeroSubtitle>
@@ -275,7 +275,7 @@ export function HomeView() {
             Built from the ground up.
           </SectionHeading>
           <SectionLead className="reveal">
-            Two active competition vehicles — Orca AUV and ROVEN ROV — designed,
+            Two active competition vehicles, Orca AUV and ROVEN ROV, designed,
             fabricated, and programmed entirely by our team.
           </SectionLead>
 
@@ -305,7 +305,7 @@ export function HomeView() {
                   <h3>Computer Vision</h3>
                   <p>
                     YOLO-based object detection pipeline optimized for
-                    underwater conditions — identifying targets, gates, and
+                    underwater conditions, identifying targets, gates, and
                     obstacles in real time.
                   </p>
                 </div>
@@ -316,7 +316,7 @@ export function HomeView() {
                   <h3>Custom Electronics</h3>
                   <p>
                     In-house PCB design with custom power distribution, motor
-                    control, and sensor integration — rated for pressure and
+                    control, and sensor integration, rated for pressure and
                     salinity.
                   </p>
                 </div>

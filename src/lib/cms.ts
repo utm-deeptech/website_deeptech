@@ -128,7 +128,7 @@ export const DEFAULT_PROGRAMS: ProgramItem[] = [
     title: "Mechanical Design with Onshape",
     badge: "Upcoming",
     description:
-      "Hands-on 3D modeling for underwater components — from hull geometry to thruster mounting systems and waterproof enclosures.",
+      "Hands-on 3D modeling for underwater components, from hull geometry to thruster mounting systems and waterproof enclosures.",
     date: "TBA",
     location: "UTM, Skudai",
     ctaLabel: "Register Interest →",
@@ -141,7 +141,7 @@ export const DEFAULT_PROGRAMS: ProgramItem[] = [
     title: "PCB Design with KiCAD",
     badge: "Upcoming",
     description:
-      "From schematic capture to board layout — design production-ready circuit boards for robotics and embedded systems applications.",
+      "From schematic capture to board layout, design production-ready circuit boards for robotics and embedded systems applications.",
     date: "TBA",
     location: "UTM, Skudai",
     ctaLabel: "Register Interest →",
@@ -154,7 +154,7 @@ export const DEFAULT_PROGRAMS: ProgramItem[] = [
     title: "Computer Vision with YOLO",
     badge: "Upcoming",
     description:
-      "Train and deploy real-time object detection models for robotics — from dataset preparation to underwater inference optimization.",
+      "Train and deploy real-time object detection models for robotics, from dataset preparation to underwater inference optimization.",
     date: "TBA",
     location: "UTM, Skudai",
     ctaLabel: "Register Interest →",
