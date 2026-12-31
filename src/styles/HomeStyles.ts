@@ -282,6 +282,7 @@ export const HeroPolaroidFloat = styled.div`
   box-shadow: 0 18px 40px rgba(0, 0, 0, 0.42);
   transform: rotate(-4deg);
   transition: transform 0.3s ease;
+  cursor: pointer;
 
   &:hover {
     transform: rotate(-1deg) scale(1.03);

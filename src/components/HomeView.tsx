@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import Link from "next/link";
 import { collection, getDocs } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { BatchItem, DEFAULT_BATCHES } from "@/lib/cms";
@@ -169,11 +170,18 @@ export function HomeView() {
                 alt="Orca AUV CAD Blueprint Schematic"
               />
               <HeroPolaroidFloat>
-                <img
-                  src={latestBatch.imageUrl || "/images/team.jpeg"}
-                  alt={latestBatch.title || "The UTM DeepTech team with their ROVs"}
-                  loading="lazy"
-                />
+                <Link
+                  href="/about#batches"
+                  aria-label="Meet the UTM DeepTech founding batch and club batches"
+                  title="Meet the team"
+                  style={{ display: "block" }}
+                >
+                  <img
+                    src={latestBatch.imageUrl || "/images/team.jpeg"}
+                    alt={latestBatch.title || "The UTM DeepTech team with their ROVs"}
+                    loading="lazy"
+                  />
+                </Link>
               </HeroPolaroidFloat>
             </HeroBlueprintWrap>
           </HeroVisual>

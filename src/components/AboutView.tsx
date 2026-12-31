@@ -148,7 +148,7 @@ export function AboutView() {
       </WaveFramedSection>
 
       {/* ===== FOUNDING BATCH & LEADERSHIP ===== */}
-      <ProgramsSection>
+      <ProgramsSection id="batches" style={{ scrollMarginTop: "80px" }}>
         <div className="container">
           <SectionLabel className="reveal">
             Founding Batch · Est. 2025
