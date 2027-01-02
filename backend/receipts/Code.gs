@@ -7,7 +7,7 @@
  */
 const MODELS = ['gemini-3.8-flash', 'gemini-3.5-flash-lite']; // the second is used if the first is busy
 const CATS = ['Electronics', 'Thrusters and motors', 'Mechanical and materials', 'Tools', 'Software', 'Food and drinks', 'Transport', 'Printing', 'Registration fees', 'Other'];
-const BUDGETS = { ROV: 3000, AUV: 5000, Workshops: 800, Outreach: 500, General: 500 }; // made-up test amounts
+const BUDGETS = { ROV: 0, AUV: 0, Workshops: 0, Outreach: 0, General: 0 }; // starting amounts. The treasurer sets the real ones on the Receipts page
 const HEAD = ['ID', 'Date', 'Vendor', 'Receipt no.', 'Project', 'Category', 'Description', 'Paid by', 'Reimbursement', 'Total (RM)', 'Status', 'Photo', 'App data (do not edit)'];
 const DATA_COL = HEAD.length;
 const SITE_PROJECT = 'utm-deeptech'; // Firebase project of the club website
