@@ -39,8 +39,8 @@ export const ReceiptsBody = styled.div`
   .flag.bad { background: #fee2e2; color: #b91c1c; }
   .flag.ok { background: #dcfce7; color: #15803d; }
 
-  .figs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-bottom: 26px; padding: 22px 24px; color: #fff; border-radius: ${({ theme }) => theme.radii.lg}; background: ${({ theme }) => theme.colors.navy}; }
-  .figs b { display: block; font: 700 clamp(18px, 2.6vw, 28px) / 1.2 ${({ theme }) => theme.fonts.heading}; white-space: nowrap; }
+  .figs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 16px; margin-bottom: 26px; padding: 22px 24px; color: #fff; border-radius: ${({ theme }) => theme.radii.lg}; background: ${({ theme }) => theme.colors.navy}; }
+  .figs b { display: block; font: 700 clamp(17px, 2vw, 26px) / 1.2 ${({ theme }) => theme.fonts.heading}; white-space: nowrap; }
   .figs span { font-size: 13.5px; color: #cfdcf7; }
 
   .card {
@@ -70,11 +70,36 @@ export const ReceiptsBody = styled.div`
   .n { text-align: right; white-space: nowrap; }
   .nw { white-space: nowrap; }
   .filters { display: grid; grid-template-columns: repeat(3, minmax(0, 220px)); gap: 14px; }
-  .bar { display: grid; grid-template-columns: 110px minmax(0, 1fr) 120px; gap: 12px; align-items: center; margin-top: 10px; }
-  .bar > div { height: 20px; overflow: hidden; border-radius: 5px; background: ${({ theme }) => theme.colors.paper}; }
-  .bar i { display: block; height: 100%; background: ${({ theme }) => theme.colors.accent}; }
-  .bar i.over { background: #b91c1c; }
-  .bar input { margin: 0; text-align: right; }
+
+  .tools { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; margin-bottom: 20px; }
+  .tools label { width: 150px; }
+  .tools label.money { width: 190px; }
+  .tools > button { margin-left: auto; }
+  .projects { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); gap: 18px; }
+  .project {
+    display: flex; flex-direction: column; gap: 8px; width: 100%; padding: 20px; text-align: left; color: inherit;
+    border: 1px solid ${({ theme }) => theme.colors.border}; border-radius: ${({ theme }) => theme.radii.md}; background: ${({ theme }) => theme.colors.white};
+  }
+  .project:hover { border-color: ${({ theme }) => theme.colors.accent}; }
+  .project.add { align-items: center; justify-content: center; min-height: 150px; text-align: center; background: ${({ theme }) => theme.colors.paperLight}; }
+  .project.add b { color: ${({ theme }) => theme.colors.accentHover}; font-size: 16px; }
+  .between { display: flex; justify-content: space-between; gap: 12px; align-items: center; }
+  .project .between b { font: 700 18px / 1.3 ${({ theme }) => theme.fonts.heading}; overflow-wrap: anywhere; }
+  .project .left { font: 700 25px / 1.2 ${({ theme }) => theme.fonts.heading}; }
+  .tag { white-space: nowrap; }
+  .tag.active { background: #dcfce7; color: #15803d; }
+  .tag.over { background: #fee2e2; color: #b91c1c; }
+  .tag.closed { background: ${({ theme }) => theme.colors.paper}; color: ${({ theme }) => theme.colors.textMuted}; }
+  .meter { display: block; height: 10px; overflow: hidden; border-radius: 5px; background: ${({ theme }) => theme.colors.paper}; }
+  .meter i { display: block; height: 100%; border-radius: 5px; background: ${({ theme }) => theme.colors.accent}; }
+  .meter i.near { background: #ca8a04; }
+  .meter i.over { background: #b91c1c; }
+  .mini { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+  .mini div { padding: 12px; border-radius: ${({ theme }) => theme.radii.md}; background: ${({ theme }) => theme.colors.paperLight}; }
+  .mini b { display: block; font: 700 17px / 1.3 ${({ theme }) => theme.fonts.heading}; }
+  .mini span { font-size: 13px; color: ${({ theme }) => theme.colors.textMuted}; }
+  .cat { display: grid; grid-template-columns: 150px minmax(0, 1fr) auto; gap: 12px; align-items: center; margin-top: 8px; font-size: 14.5px; }
+  .line { display: grid; grid-template-columns: 92px minmax(0, 1fr) auto; gap: 12px; width: 100%; padding: 11px 0; text-align: left; color: inherit; background: none; border: 0; border-bottom: 1px solid ${({ theme }) => theme.colors.border}; }
 
   .toast { position: fixed; left: 50%; bottom: 20px; z-index: 300; max-width: 92vw; padding: 12px 20px; transform: translateX(-50%); border-radius: 10px; background: ${({ theme }) => theme.colors.navy}; color: #fff; box-shadow: ${({ theme }) => theme.shadows.lg}; }
 
@@ -85,7 +110,12 @@ export const ReceiptsBody = styled.div`
   }
   @media (max-width: 560px) {
     .filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .bar { grid-template-columns: 76px minmax(0, 1fr) 92px; }
+    .mini { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .cat { grid-template-columns: 100px minmax(0, 1fr) auto; }
+    .tools label { width: calc(50% - 6px); }
+    .tools label.money { width: 100%; }
+    .figs div:first-child { grid-column: 1 / -1; }
+    .tools > button { width: 100%; }
     .hm { display: none; }
     .item { grid-template-columns: minmax(0, 1fr) 50px 82px 40px; }
     dialog { padding: 18px; }

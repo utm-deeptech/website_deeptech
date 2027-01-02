@@ -2,7 +2,9 @@
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useAuth } from "@/context/AuthContext";
+import { ProjectsView } from "@/components/ProjectsView";
 import {
+  Project,
   Receipt,
   ReceiptItem,
   ReceiptsState,
@@ -39,7 +41,7 @@ import {
 } from "@/styles/PortalStyles";
 import { ReceiptsBody } from "@/styles/ReceiptsStyles";
 
-type View = "add" | "review" | "report";
+type View = "add" | "review" | "projects" | "report";
 type Filter = ReceiptStatus | "all";
 
 const EMPTY_FORM = {
@@ -129,6 +131,7 @@ export function ReceiptsClient() {
 
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
+  const [year, setYear] = useState(() => new Date().getFullYear());
   const [reportProject, setReportProject] = useState("");
   const [summary, setSummary] = useState("");
   const [reportStatus, setReportStatus] = useState("");
@@ -358,21 +361,18 @@ export function ReceiptsClient() {
   const byStatus = (s: Filter) => (s === "all" ? receipts : receipts.filter((r) => r.status === s));
   const shown = [...byStatus(filter)].sort((a, b) => b.createdAt - a.createdAt);
   const approved = byStatus("approved");
-  const budgets = data?.budgets || {};
-  const budget = Object.values(budgets).reduce((a, b) => a + b, 0);
+  const projectList: Project[] = data?.projectList ?? Object.entries(data?.budgets || {}).map(([name, amount]) => (
+    { name, year: new Date().getFullYear(), budget: amount, status: "active", start: "", end: "", lead: "", note: "" }
+  ));
+  const inYear = new Set(projectList.filter((p) => p.year === year).map((p) => p.name));
+  const given = round2(projectList.reduce((a, p) => a + (p.year === year ? p.budget : 0), 0));
+  const budget = data?.yearBudgets?.[year] || given;
+  const spent = sumTotals(approved.filter((r) => inYear.has(r.project)));
+  const waiting = sumTotals(byStatus("pending").filter((r) => inYear.has(r.project)));
   const report = approved
     .filter((r) => (!from || r.date >= from) && (!to || r.date <= to) && (!reportProject || r.project === reportProject))
     .sort((a, b) => (a.date < b.date ? -1 : 1));
 
-  const saveBudget = async (project: string, value: string) => {
-    if (num(value) === budgets[project]) return;
-    try {
-      setData(await receiptsCall<ReceiptsState>("saveBudgets", { ...budgets, [project]: num(value) }));
-      setToast("Budget saved.");
-    } catch (e) {
-      setToast(message(e));
-    }
-  };
   const runReport = async (label: string, fn: () => Promise<string>) => {
     setBusy("report");
     setReportStatus(label);
@@ -477,6 +477,7 @@ export function ReceiptsClient() {
             <label>Project (required)
               <select id="r-project" value={form.project} onChange={set("project")}>
                 <option value="">Choose</option>
+                {form.project && !data!.projects.includes(form.project) && <option>{form.project}</option>}
                 {data!.projects.map((p) => <option key={p}>{p}</option>)}
               </select>
             </label>
@@ -555,7 +556,7 @@ export function ReceiptsClient() {
         <label>Project
           <select value={reportProject} onChange={(e) => setReportProject(e.target.value)}>
             <option value="">All projects</option>
-            {data!.projects.map((p) => <option key={p}>{p}</option>)}
+            {projectList.map((p) => <option key={p.name}>{p.name}</option>)}
           </select>
         </label>
       </div>
@@ -589,19 +590,6 @@ export function ReceiptsClient() {
           </div>
         </>
       ) : <div className="none">No approved receipts here. Approve one under Review first.</div>}
-      <h3>Budget by project</h3>
-      <p className="muted">Type the amount on the right. It saves when you leave the box. Bars show all approved spending.</p>
-      {Object.entries(budgets).map(([p, b]) => {
-        const spent = sumTotals(approved.filter((r) => r.project === p));
-        const pct = b ? (spent / b) * 100 : spent ? 101 : 0;
-        return (
-          <div className="bar" key={`${p}-${b}`}>
-            <span>{p}</span>
-            <div title={`${rm(spent)} spent`}><i className={pct > 100 ? "over" : ""} style={{ width: `${Math.min(100, pct)}%` }} /></div>
-            <input aria-label={`${p} budget in RM`} inputMode="decimal" defaultValue={b} onBlur={(e) => saveBudget(p, e.target.value)} />
-          </div>
-        );
-      })}
     </>
   );
 
@@ -676,18 +664,26 @@ export function ReceiptsClient() {
           <ReceiptsBody>
             {treasurer && (
               <div className="figs">
-                <div><b>{rm(budget)}</b><span>Budget</span></div>
-                <div><b>{rm(sumTotals(approved))}</b><span>Approved spending</span></div>
-                <div><b>{rm(sumTotals(byStatus("pending")))}</b><span>Waiting for approval</span></div>
-                <div><b>{rm(round2(budget - sumTotals(approved)))}</b><span>Left</span></div>
+                <div><b>{rm(budget)}</b><span>{year} budget</span></div>
+                <div><b>{rm(given)}</b><span>Given to projects</span></div>
+                <div><b>{rm(spent)}</b><span>Spent</span></div>
+                <div><b>{rm(waiting)}</b><span>Waiting</span></div>
+                <div><b>{rm(round2(budget - spent))}</b><span>Left</span></div>
               </div>
             )}
             <DeptTabs style={{ marginBottom: 24 }}>
               <DeptTab $active={view === "add"} onClick={() => setView("add")}>{editingId ? "Edit receipt" : "Add receipt"}</DeptTab>
               <DeptTab $active={view === "review"} onClick={() => { setView("review"); load(); }}>{treasurer ? "Review" : "My receipts"}{pendingCount ? ` (${pendingCount})` : ""}</DeptTab>
+              {data.projectList && <DeptTab $active={view === "projects"} onClick={() => setView("projects")}>Projects</DeptTab>}
               {treasurer && <DeptTab $active={view === "report"} onClick={() => setView("report")}>Report</DeptTab>}
             </DeptTabs>
-            {view === "add" ? addView() : view === "review" || !treasurer ? reviewView() : reportView()}
+            {view === "add" ? addView() : view === "review" || !treasurer ? reviewView() : view === "projects" ? (
+              <ProjectsView projects={projectList} receipts={receipts} year={year} setYear={setYear} given={given}
+                yearBudget={data.yearBudgets?.[year] || 0}
+                save={async (fn, args, done) => { setData(await receiptsCall<ReceiptsState>(fn, ...args)); setToast(done); }}
+                openReceipt={setOpenId}
+                openReport={(name) => { setFrom(""); setTo(""); setReportProject(name); setView("report"); window.scrollTo({ top: 0 }); }} />
+            ) : reportView()}
             <dialog ref={dialogRef} onClose={closeDialog} aria-label="Receipt details">{open && details(open)}{open && toast && <div className="toast" role="status">{toast}</div>}</dialog>
             {!open && toast && <div className="toast" role="status">{toast}</div>}
           </ReceiptsBody>

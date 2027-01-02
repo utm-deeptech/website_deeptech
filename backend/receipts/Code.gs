@@ -7,7 +7,8 @@
  */
 const MODELS = ['gemini-3.8-flash', 'gemini-3.5-flash-lite']; // the second is used if the first is busy
 const CATS = ['Electronics', 'Thrusters and motors', 'Mechanical and materials', 'Tools', 'Software', 'Food and drinks', 'Transport', 'Printing', 'Registration fees', 'Other'];
-const BUDGETS = { ROV: 0, AUV: 0, Workshops: 0, Outreach: 0, General: 0 }; // starting amounts. The treasurer sets the real ones on the Receipts page
+const FIRST_PROJECTS = ['ROV', 'AUV', 'Workshops', 'Outreach', 'General']; // used until the first project is saved on the website
+const PROJECT_HEAD = ['Name', 'Year', 'Budget (RM)', 'Status', 'Start', 'End', 'In charge', 'Notes', 'App data (do not edit)'];
 const HEAD = ['ID', 'Date', 'Vendor', 'Receipt no.', 'Project', 'Category', 'Description', 'Paid by', 'Reimbursement', 'Total (RM)', 'Status', 'Photo', 'App data (do not edit)'];
 const DATA_COL = HEAD.length;
 const SITE_PROJECT = 'utm-deeptech'; // Firebase project of the club website
@@ -43,14 +44,15 @@ function doGet() {
 /**
  * The club website calls this. Login is the site's own Firebase login, checked on every request.
  * Members can add receipts and see their own. Site admins, and the emails in the TREASURERS
- * script property (separated by commas), can see, approve, delete and report on everything.
+ * script property (separated by commas), can see, approve, delete and report on everything,
+ * and manage projects and budgets.
  */
 function doPost(e) {
   let out;
   try {
     const q = JSON.parse(e.postData.contents);
     WHO = verify_(q.token);
-    const member = { load, readReceipt, saveReceipt, getPhoto }, treasurer = { draftSummary, deleteReceipt, saveBudgets };
+    const member = { load, readReceipt, saveReceipt, getPhoto }, treasurer = { draftSummary, deleteReceipt, saveProject, deleteProject, saveYearBudget };
     const fn = Object.prototype.hasOwnProperty.call(member, q.fn) ? member[q.fn] : WHO.treasurer && Object.prototype.hasOwnProperty.call(treasurer, q.fn) ? treasurer[q.fn] : null;
     if (!fn) throw new Error('Only the treasurer can do that.');
     out = { ok: true, data: fn(null, ...(Array.isArray(q.args) ? q.args : [])) };
@@ -106,7 +108,7 @@ Rules:
 - extra is tax, service and shipping added on top of the items. Leave out tax that prices already include.
 - Dates here are usually day/month/year. Today is ${Utilities.formatDate(new Date(), 'Asia/Kuala_Lumpur', 'yyyy-MM-dd')}.
 - category is one of: ${CATS.join('; ')}.
-- project is one of: ${Object.keys(BUDGETS).join('; ')}; use null if the note does not make it clear.
+- project is one of: ${activeProjects_().join('; ')}. The note may use a short form, such as recruitment for Recruitment 2027. Use null if the note does not make it clear.
 - paid_by is a person's name from the note, or null. reimburse is true, false, or null if the note does not say. Never guess these.
 - description is one plain sentence for a spending report: what was bought and why.
 - unsure lists any of vendor, date, receipt_no, items, total that are hard to read. Use null for anything you cannot read.
@@ -127,6 +129,9 @@ function saveReceipt(code, id, r, photo) {
   return locked_(() => {
     const sh = sheet_(), row = id ? find_(sh, id) : 0;
     const old = row ? JSON.parse(sh.getRange(row, DATA_COL).getValue()) : {};
+    const project = projects_().find(p => p.name === r.project);
+    if (!project && old.project !== r.project) throw new Error('That project no longer exists. Reload the page and choose another.');
+    if (project && project.status === 'closed' && old.project !== r.project) throw new Error('That project is closed. Choose another.');
     if (WHO) {
       if (row && !WHO.treasurer && (old.by !== WHO.email || old.status === 'approved')) throw new Error('You can only change your own receipts before they are approved.');
       if (!row || !WHO.treasurer) r.status = 'pending';
@@ -148,7 +153,7 @@ function saveReceipt(code, id, r, photo) {
     }
     delete r.id;
     const key = id || Utilities.getUuid();
-    const t = v => { const s = String(v == null ? '' : v); return /^[=+\-@]/.test(s) ? "'" + s : s; }; // no formulas from receipts
+    const t = safe_;
     const link = r.photo ? 'https://drive.google.com/file/d/' + r.photo + '/view' : '';
     const values = [key, t(r.date), t(r.vendor), t(r.no), t(r.project), t(r.category), t(r.desc), t(r.paidBy), r.reimb === 'yes' ? 'Needed' : 'Not needed', total, r.status, link, JSON.stringify(r)];
     if (values[DATA_COL - 1].length > 49000) throw new Error('This receipt has too many details to save.');
@@ -167,12 +172,58 @@ function deleteReceipt(code, id) {
   });
 }
 
-function saveBudgets(code, b) {
+/* oldName is empty for a new project. Renaming a project also renames it on its receipts. */
+function saveProject(code, oldName, p) {
   auth_(code);
-  const o = {};
-  for (const k in BUDGETS) o[k] = Math.max(0, Number(b[k]) || 0);
-  props_().setProperty('BUDGETS', JSON.stringify(o));
-  return state_();
+  const text = (v, max) => String(v == null ? '' : v).trim().slice(0, max);
+  const day = v => /^\d{4}-\d\d-\d\d$/.test(String(v || '')) ? String(v) : '';
+  const budget = Math.round(Number(p.budget) * 100) / 100;
+  const next = { name: text(p.name, 60), year: Number(p.year), budget, status: p.status === 'closed' ? 'closed' : 'active', start: day(p.start), end: day(p.end), lead: text(p.lead, 80), note: text(p.note, 500) };
+  if (!next.name) throw new Error('Give the project a name.');
+  if (!Number.isInteger(next.year) || next.year < 2020 || next.year > 2100) throw new Error('Enter a year such as 2027.');
+  if (!(budget >= 0 && budget <= 1e7)) throw new Error('Enter a budget of 0 or more.');
+  if (next.start && next.end && next.end < next.start) throw new Error('The end date is before the start date.');
+  return locked_(() => {
+    const list = projects_(), at = oldName ? list.findIndex(x => x.name === oldName) : -1;
+    if (oldName && at < 0) throw new Error('That project no longer exists. Reload the page.');
+    if (list.some((x, i) => i !== at && x.name.toLowerCase() === next.name.toLowerCase())) throw new Error('There is already a project called ' + next.name + '. Add the year to the name, such as ' + next.name + ' ' + next.year + '.');
+    if (at < 0) list.push(next); else list[at] = next;
+    if (oldName && oldName !== next.name) {
+      const sh = sheet_(), n = sh.getLastRow() - 1;
+      const rows = n > 0 ? sh.getRange(2, 1, n, DATA_COL).getValues() : [];
+      rows.forEach((row, i) => {
+        let r;
+        try { r = JSON.parse(row[DATA_COL - 1]); } catch (e) { return; }
+        if (r.project !== oldName) return;
+        r.project = next.name;
+        sh.getRange(i + 2, HEAD.indexOf('Project') + 1).setValue(safe_(next.name));
+        sh.getRange(i + 2, DATA_COL).setValue(JSON.stringify(r));
+      });
+    }
+    writeProjects_(list);
+    return state_();
+  });
+}
+
+function deleteProject(code, name) {
+  auth_(code);
+  return locked_(() => {
+    if (receipts_().some(r => r.project === name)) throw new Error('This project has receipts, so it cannot be deleted. Close it instead.');
+    writeProjects_(projects_().filter(p => p.name !== name));
+    return state_();
+  });
+}
+
+function saveYearBudget(code, year, amount) {
+  auth_(code);
+  const y = Number(year), a = Math.round(Number(amount) * 100) / 100;
+  if (!Number.isInteger(y) || y < 2020 || y > 2100 || !(a >= 0 && a <= 1e7)) throw new Error('Enter a budget of 0 or more.');
+  return locked_(() => {
+    const all = yearBudgets_();
+    all[y] = a;
+    props_().setProperty('YEAR_BUDGETS', JSON.stringify(all));
+    return state_();
+  });
 }
 
 function getPhoto(code, id) {
@@ -187,7 +238,33 @@ function b64_(u) {
   if (!m || m[1].length > 8e6) throw new Error('That image could not be used.');
   return m[1];
 }
-function sheet_() { return SpreadsheetApp.openById(props_().getProperty('SHEET_ID')).getSheets()[0]; }
+function safe_(v) { const s = String(v == null ? '' : v); return /^[=+\-@]/.test(s) ? "'" + s : s; } // no formulas from user text
+function book_() { return SpreadsheetApp.openById(props_().getProperty('SHEET_ID')); }
+function sheet_() { return book_().getSheets().find(s => s.getName() !== 'Projects'); }
+function yearBudgets_() { return JSON.parse(props_().getProperty('YEAR_BUDGETS') || '{}'); }
+function activeProjects_() { return projects_().filter(p => p.status === 'active').map(p => p.name); }
+function projects_() {
+  const sh = book_().getSheetByName('Projects');
+  if (!sh) {
+    const old = JSON.parse(props_().getProperty('BUDGETS') || '{}'), year = Number(Utilities.formatDate(new Date(), 'Asia/Kuala_Lumpur', 'yyyy'));
+    return FIRST_PROJECTS.map(name => ({ name, year, budget: Number(old[name]) || 0, status: 'active', start: '', end: '', lead: '', note: '' }));
+  }
+  const n = sh.getLastRow() - 1;
+  return n > 0 ? sh.getRange(2, PROJECT_HEAD.length, n, 1).getValues().filter(r => r[0]).map(r => JSON.parse(r[0])) : [];
+}
+function writeProjects_(list) {
+  const ss = book_(), w = PROJECT_HEAD.length;
+  let sh = ss.getSheetByName('Projects');
+  if (!sh) {
+    sh = ss.insertSheet('Projects', ss.getSheets().length);
+    sh.getRange(1, 1, 1, w).setValues([PROJECT_HEAD]).setFontWeight('bold');
+    sh.setFrozenRows(1);
+    sh.hideColumns(w);
+  }
+  const before = sh.getLastRow() - 1;
+  if (list.length) sh.getRange(2, 1, list.length, w).setValues(list.map(p => [safe_(p.name), p.year, p.budget, p.status, p.start, p.end, safe_(p.lead), safe_(p.note), JSON.stringify(p)]));
+  if (before > list.length) sh.getRange(list.length + 2, 1, before - list.length, w).clearContent();
+}
 function find_(sh, id) {
   const n = sh.getLastRow() - 1, i = n > 0 ? sh.getRange(2, 1, n, 1).getValues().findIndex(x => x[0] === id) : -1;
   if (i < 0) throw new Error('That receipt no longer exists.');
@@ -198,13 +275,24 @@ function locked_(f) {
   l.waitLock(20000);
   try { const r = f(); SpreadsheetApp.flush(); return r; } finally { l.releaseLock(); }
 }
-function state_() {
+function receipts_() {
   const sh = sheet_(), n = sh.getLastRow() - 1;
   const rows = n > 0 ? sh.getRange(2, 1, n, DATA_COL).getValues() : [];
   const receipts = [];
   for (const r of rows) try { receipts.push(Object.assign(JSON.parse(r[DATA_COL - 1]), { id: r[0] })); } catch (e) { console.warn('Skipped row ' + r[0]); }
-  const seen = WHO && !WHO.treasurer ? receipts.filter(r => r.by === WHO.email) : receipts;
-  return { receipts: seen, me: WHO, projects: Object.keys(BUDGETS), categories: CATS, budgets: WHO && !WHO.treasurer ? null : JSON.parse(props_().getProperty('BUDGETS') || 'null') || BUDGETS };
+  return receipts;
+}
+/* Members only get project names. Budgets, people and notes go to treasurers. */
+function state_() {
+  const all = receipts_(), list = projects_(), member = WHO && !WHO.treasurer;
+  const out = { receipts: member ? all.filter(r => r.by === WHO.email) : all, me: WHO, projects: list.filter(p => p.status === 'active').map(p => p.name), categories: CATS, budgets: null };
+  if (!member) {
+    out.budgets = {};
+    list.forEach(p => { out.budgets[p.name] = p.budget; });
+    out.projectList = list;
+    out.yearBudgets = yearBudgets_();
+  }
+  return out;
 }
 function gemini_(parts, json) {
   let last = '';

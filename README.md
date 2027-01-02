@@ -87,6 +87,8 @@ When a user signs in for the first time, they're automatically created as a `mem
 - `GEMINI_KEY`: Gemini API key
 - `TREASURERS`: emails that can approve, delete and report, separated by commas. Site admins always can.
 
+Admins and treasurers add projects and set budgets under Projects on the page. They are saved in the `Projects` tab of the same Google Sheet.
+
 After editing the script, paste it into Apps Script, then Deploy > Manage deployments > Edit > New version, so the link stays the same. The link is set in `src/lib/receiptsApi.ts`.
 
 ## Contributing

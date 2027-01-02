@@ -40,12 +40,26 @@ export interface Receipt {
   log?: { at: number; who?: string; what: string }[];
 }
 
+export interface Project {
+  name: string;
+  year: number;
+  budget: number;
+  status: "active" | "closed";
+  start: string;
+  end: string;
+  lead: string;
+  note: string;
+}
+
 export interface ReceiptsState {
   receipts: Receipt[];
   me: { email: string; name: string; treasurer: boolean };
   projects: string[];
   categories: string[];
   budgets: Record<string, number> | null;
+  // Treasurers only, and only once the Apps Script has the projects version.
+  projectList?: Project[];
+  yearBudgets?: Record<string, number>;
 }
 
 export async function receiptsCall<T>(
