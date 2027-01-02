@@ -771,7 +771,7 @@ export const DisciplineAsset = styled.div<{
       margin-bottom: 10px;
       margin-right: calc(-1 * clamp(24px, 3vw, 48px));
       img {
-        width: min(200px, 70%);
+        width: min(300px, 70%);
         height: auto;
         filter: drop-shadow(0 14px 28px rgba(20, 27, 66, 0.25));
       }

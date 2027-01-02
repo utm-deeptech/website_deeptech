@@ -100,6 +100,15 @@ export function Navbar() {
                 Inventory
               </Link>
             )}
+            {user && (
+              <Link
+                href="/receipts"
+                className={pathname?.startsWith("/receipts") ? "active" : ""}
+                onClick={closeMenu}
+              >
+                Receipts
+              </Link>
+            )}
             {(role === "admin" || role === "lead") && (
               <Link
                 href="/admin"

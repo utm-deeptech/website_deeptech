@@ -80,6 +80,15 @@ When a user signs in for the first time, they're automatically created as a `mem
 2. Open Firebase Console → Firestore → `users` collection
 3. Find their email, change `role` to `admin`, save
 
+## Receipts and budget
+
+`/receipts` uses a Google Apps Script backend (`backend/receipts/Code.gs`) that stores photos in Google Drive, records in a Google Sheet, and reads receipts with Gemini. Its settings live in the script's own Script Properties, never in this repo:
+
+- `GEMINI_KEY`: Gemini API key
+- `TREASURERS`: emails that can approve, delete and report, separated by commas. Site admins always can.
+
+After editing the script, paste it into Apps Script, then Deploy > Manage deployments > Edit > New version, so the link stays the same. The link is set in `src/lib/receiptsApi.ts`.
+
 ## Contributing
 
 1. Clone the repo
