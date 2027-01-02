@@ -89,6 +89,8 @@ When a user signs in for the first time, they're automatically created as a `mem
 
 Admins and treasurers add projects and set budgets under Projects on the page. Sponsors are under Sponsors: money counts in the budget only after a treasurer records that it arrived. Both are saved in tabs of the same private Google Sheet, never in the public `sponsors` collection in Firestore.
 
+The script only answers requests with a checked UTM login from the website. It has no page or access code of its own.
+
 After editing the script, paste it into Apps Script, then Deploy > Manage deployments > Edit > New version, so the link stays the same. The link is set in `src/lib/receiptsApi.ts`.
 
 ## Contributing

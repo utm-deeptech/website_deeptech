@@ -44,7 +44,7 @@ async function loadImage(src: string) {
   return img;
 }
 
-const PDFJS = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/";
+const PDFJS = "/pdfjs/"; // pdf.js 3.11.174, kept on our own site
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 async function pdfPages(file: File): Promise<HTMLCanvasElement[]> {

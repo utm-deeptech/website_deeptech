@@ -31,11 +31,11 @@ service cloud.firestore {
     }
 
     function isAdmin() {
-      return isSignedIn() && (getUserRole() == 'admin' || isAdminEmail());
+      return isUtm() && (getUserRole() == 'admin' || isAdminEmail());
     }
 
     function isLeadOf(dept) {
-      return isSignedIn() && getUserRole() == 'lead' && getUserDept() == dept;
+      return isUtm() && getUserRole() == 'lead' && getUserDept() == dept;
     }
 
     function recordsCreator() {
@@ -78,19 +78,35 @@ service cloud.firestore {
              && request.resource.data.quantity >= 0;
     }
 
-    // Users collection
-    // - Anyone signed in can read user docs (needed to check own role)
-    // - Users can create their own doc on first sign-in (defaults to member)
-    // - Only admins can change roles
+    // The record an admin made for this email before the person first signed in
+    function invitePath() {
+      return /databases/$(database)/documents/users/$(request.auth.token.email.lower());
+    }
+
+    function matchesInvite() {
+      return exists(invitePath())
+             && request.resource.data.role == get(invitePath()).data.role
+             && request.resource.data.get('department', null) == get(invitePath()).data.get('department', null);
+    }
+
+    // Users collection (names, emails and roles)
+    // - Members can read only their own record and the invite made for their email
+    // - Admins and leads can read the member list
+    // - Users can create their own record on first sign-in: a plain member, or exactly what the invite says
+    // - Only admins can change or delete records
     match /users/{userId} {
-      allow read: if isSignedIn();
+      allow read: if isUtm()
+                  && (request.auth.uid == userId
+                      || request.auth.token.email.lower() == userId
+                      || isAdmin()
+                      || getUserRole() == 'lead');
       allow create: if isAdmin()
-                    || (isSignedIn()
+                    || (isUtm()
                         && request.auth.uid == userId
-                        && (request.resource.data.role == 'member'
-                            || (isAdminEmail() && request.resource.data.role == 'admin')
-                            || (exists(/databases/$(database)/documents/users/$(request.auth.token.email))
-                                && request.resource.data.role == get(/databases/$(database)/documents/users/$(request.auth.token.email)).data.role)));
+                        && request.resource.data.email == request.auth.token.email
+                        && ((request.resource.data.role == 'member'
+                             && request.resource.data.get('department', null) == null)
+                            || matchesInvite()));
       allow update, delete: if isAdmin();
     }
 
