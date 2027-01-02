@@ -1,10 +1,13 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
-import type { Project, Receipt } from "@/lib/receiptsApi";
+import type { Project, Receipt, Sponsor } from "@/lib/receiptsApi";
 import { groupTotals, num, rm, round2, sumTotals } from "@/lib/receiptFiles";
+import { moneyIn } from "@/components/SponsorsView";
 import { OutlineButton, PrimaryButton } from "@/styles/SharedStyles";
 
+/** budget includes sponsor money that has arrived; club is the part set by the treasurer. */
+export type ProjectRow = Project & { club: number; sponsored: number };
 type Form = Omit<Project, "year" | "budget"> & { year: string; budget: string };
 type Save = (fn: "saveProject" | "deleteProject" | "saveYearBudget", args: unknown[], done: string) => Promise<void>;
 
@@ -14,7 +17,7 @@ const period = (p: Project) =>
   p.start && p.end ? `${showDay(p.start)} to ${showDay(p.end)}`
     : p.start ? `From ${showDay(p.start)}` : p.end ? `Until ${showDay(p.end)}` : `All of ${p.year}`;
 
-function usage(p: Project, receipts: Receipt[]) {
+function usage(p: ProjectRow, receipts: Receipt[]) {
   const own = receipts.filter((r) => r.project === p.name);
   const approved = own.filter((r) => r.status === "approved");
   const spent = sumTotals(approved);
@@ -35,14 +38,17 @@ const Meter = ({ pct, tone = "" }: { pct: number; tone?: string }) => (
 );
 
 export function ProjectsView({
-  projects, receipts, year, setYear, given, yearBudget, save, openReceipt, openReport,
+  projects, receipts, year, setYear, given, yearBudget, budget, sponsorMoney, sponsors, save, openReceipt, openReport,
 }: {
-  projects: Project[];
+  projects: ProjectRow[];
   receipts: Receipt[];
   year: number;
   setYear: (y: number) => void;
   given: number;
   yearBudget: number;
+  budget: number;
+  sponsorMoney: number;
+  sponsors: Sponsor[];
   save: Save;
   openReceipt: (id: string) => void;
   openReport: (name: string) => void;
@@ -113,10 +119,11 @@ export function ProjectsView({
       <div className="grid">
         {field("name", "Name", { required: true, maxLength: 60, placeholder: `Recruitment ${year}`, autoFocus: true }, true)}
         {field("year", "Year", { required: true, inputMode: "numeric", pattern: "20[0-9]{2}", title: "A year such as 2027" })}
-        {field("budget", "Budget (RM)", { inputMode: "decimal", placeholder: "0.00" })}
+        {field("budget", "Club money (RM)", { inputMode: "decimal", placeholder: "0.00" })}
         {field("start", "Start (optional)", { type: "date" })}
         {field("end", "End (optional)", { type: "date" })}
         {field("lead", "Person in charge (optional)", { maxLength: 80 }, true)}
+        <p className="muted full">Sponsor money for this project is added on top when it arrives.</p>
         <label className="full">Notes (optional)
           <textarea rows={3} maxLength={500} value={form!.note} onChange={(e) => setForm({ ...form!, note: e.target.value })} />
         </label>
@@ -129,7 +136,8 @@ export function ProjectsView({
     </form>
   );
 
-  const details = (p: Project) => {
+  const details = (p: ProjectRow) => {
+    const backers = sponsors.filter((d) => d.project === p.name);
     const u = usage(p, receipts);
     const closed = p.status === "closed";
     return (
@@ -143,6 +151,16 @@ export function ProjectsView({
           <div><b>{rm(u.waiting)}</b><span>Waiting</span></div>
           <div><b className={u.over ? "no" : ""}>{rm(u.left)}</b><span>Left</span></div>
         </div>
+        {p.sponsored > 0 && <p className="muted">Budget: {rm(p.club)} club money and {rm(p.sponsored)} from sponsors.</p>}
+        {backers.length > 0 && (
+          <div>
+            <h3>Sponsors</h3>
+            {backers.map((d) => (
+              <div className="between pair" key={d.id}><span>{d.name}{d.kind !== "money" && `: ${d.what || d.kind}`}</span>
+                <b>{d.kind === "money" ? `${rm(moneyIn([d]))} received` : d.arrived ? "Received" : "Promised"}</b></div>
+            ))}
+          </div>
+        )}
         {u.approved.length > 0 && (
           <div>
             <h3>Where the money went</h3>
@@ -164,9 +182,9 @@ export function ProjectsView({
         </div>
         {error && <div className="flag bad" role="alert">{error}</div>}
         <div className="row">
-          <PrimaryButton disabled={busy} onClick={() => { setError(""); setForm({ ...p, year: String(p.year), budget: p.budget ? p.budget.toFixed(2) : "" }); }}>Edit</PrimaryButton>
+          <PrimaryButton disabled={busy} onClick={() => { setError(""); setForm({ name: p.name, status: p.status, start: p.start, end: p.end, lead: p.lead, note: p.note, year: String(p.year), budget: p.club ? p.club.toFixed(2) : "" }); }}>Edit</PrimaryButton>
           {u.approved.length > 0 && <OutlineButton onClick={() => { close(); openReport(p.name); }}>Open report</OutlineButton>}
-          <OutlineButton disabled={busy} onClick={() => run("saveProject", [p.name, { ...p, status: closed ? "active" : "closed" }], closed ? "Project reopened." : "Project closed. Members cannot add receipts to it.")}>
+          <OutlineButton disabled={busy} onClick={() => run("saveProject", [p.name, { ...p, budget: p.club, status: closed ? "active" : "closed" }], closed ? "Project reopened." : "Project closed. Members cannot add receipts to it.")}>
             {closed ? "Reopen project" : "Close project"}
           </OutlineButton>
           {!u.own.length && (
@@ -196,7 +214,7 @@ export function ProjectsView({
             <option value="closed">Closed</option>
           </select>
         </label>
-        <label className="money">Total budget for {year} (RM)
+        <label className="money">Club money for {year} (RM)
           <input key={`${year}-${yearBudget}`} inputMode="decimal" defaultValue={yearBudget ? yearBudget.toFixed(2) : ""} placeholder="Not set" disabled={busy}
             onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
             onBlur={(e) => num(e.target.value) !== yearBudget && run("saveYearBudget", [year, num(e.target.value)], `${year} budget saved.`)} />
@@ -204,8 +222,9 @@ export function ProjectsView({
         <PrimaryButton onClick={startNew}>New project</PrimaryButton>
       </div>
       {!showing && error && <div className="flag bad" role="alert" style={{ marginBottom: 16 }}>{error}</div>}
-      {yearBudget > 0 && given > yearBudget && (
-        <div className="flag bad" style={{ marginBottom: 16 }}>Projects have been given {rm(round2(given - yearBudget))} more than the {year} budget.</div>
+      {sponsorMoney > 0 && <p className="muted" style={{ marginBottom: 16 }}>{rm(sponsorMoney)} received from sponsors is added to the {year} budget.</p>}
+      {yearBudget > 0 && given > budget && (
+        <div className="flag bad" style={{ marginBottom: 16 }}>Projects have been given {rm(round2(given - budget))} more than the {year} budget.</div>
       )}
       <div className="projects">
         {list.map((p) => {

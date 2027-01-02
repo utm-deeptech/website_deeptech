@@ -51,6 +51,23 @@ export interface Project {
   note: string;
 }
 
+export type SponsorKind = "money" | "items" | "software" | "discount" | "other";
+
+export interface Sponsor {
+  id: string;
+  name: string;
+  year: number;
+  kind: SponsorKind;
+  what: string;
+  value: number;
+  arrived: boolean; // for anything that is not money
+  project: string; // empty means the whole club
+  contact: string;
+  note: string;
+  promises: { text: string; due: string; done: boolean }[];
+  payments: { id: string; amount: number; date: string; by: string }[];
+}
+
 export interface ReceiptsState {
   receipts: Receipt[];
   me: { email: string; name: string; treasurer: boolean };
@@ -60,6 +77,7 @@ export interface ReceiptsState {
   // Treasurers only, and only once the Apps Script has the projects version.
   projectList?: Project[];
   yearBudgets?: Record<string, number>;
+  sponsors?: Sponsor[];
 }
 
 export async function receiptsCall<T>(

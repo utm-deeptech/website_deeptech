@@ -2,7 +2,8 @@
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useAuth } from "@/context/AuthContext";
-import { ProjectsView } from "@/components/ProjectsView";
+import { ProjectsView, ProjectRow } from "@/components/ProjectsView";
+import { SponsorsView, moneyIn, sponsorTotals } from "@/components/SponsorsView";
 import {
   Project,
   Receipt,
@@ -41,7 +42,7 @@ import {
 } from "@/styles/PortalStyles";
 import { ReceiptsBody } from "@/styles/ReceiptsStyles";
 
-type View = "add" | "review" | "projects" | "report";
+type View = "add" | "review" | "projects" | "sponsors" | "report";
 type Filter = ReceiptStatus | "all";
 
 const EMPTY_FORM = {
@@ -361,12 +362,20 @@ export function ReceiptsClient() {
   const byStatus = (s: Filter) => (s === "all" ? receipts : receipts.filter((r) => r.status === s));
   const shown = [...byStatus(filter)].sort((a, b) => b.createdAt - a.createdAt);
   const approved = byStatus("approved");
-  const projectList: Project[] = data?.projectList ?? Object.entries(data?.budgets || {}).map(([name, amount]) => (
+  const sponsors = data?.sponsors ?? [];
+  const saved: Project[] = data?.projectList ?? Object.entries(data?.budgets || {}).map(([name, amount]) => (
     { name, year: new Date().getFullYear(), budget: amount, status: "active", start: "", end: "", lead: "", note: "" }
   ));
+  // Sponsor money that has arrived is added on top of the club's own money.
+  const projectList: ProjectRow[] = saved.map((p) => {
+    const sponsored = moneyIn(sponsors.filter((d) => d.project === p.name));
+    return { ...p, club: p.budget, sponsored, budget: round2(p.budget + sponsored) };
+  });
+  const sponsorMoney = moneyIn(sponsors.filter((d) => d.year === year));
+  const clubGiven = round2(projectList.reduce((a, p) => a + (p.year === year ? p.club : 0), 0));
   const inYear = new Set(projectList.filter((p) => p.year === year).map((p) => p.name));
   const given = round2(projectList.reduce((a, p) => a + (p.year === year ? p.budget : 0), 0));
-  const budget = data?.yearBudgets?.[year] || given;
+  const budget = round2((data?.yearBudgets?.[year] || clubGiven) + sponsorMoney);
   const spent = sumTotals(approved.filter((r) => inYear.has(r.project)));
   const waiting = sumTotals(byStatus("pending").filter((r) => inYear.has(r.project)));
   const report = approved
@@ -664,25 +673,28 @@ export function ReceiptsClient() {
           <ReceiptsBody>
             {treasurer && (
               <div className="figs">
-                <div><b>{rm(budget)}</b><span>{year} budget</span></div>
-                <div><b>{rm(given)}</b><span>Given to projects</span></div>
-                <div><b>{rm(spent)}</b><span>Spent</span></div>
-                <div><b>{rm(waiting)}</b><span>Waiting</span></div>
-                <div><b>{rm(round2(budget - spent))}</b><span>Left</span></div>
+                {(view === "sponsors" ? sponsorTotals(sponsors, year) : [
+                  [rm(budget), `${year} budget`], [rm(given), "Given to projects"], [rm(spent), "Spent"],
+                  [rm(waiting), "Waiting"], [rm(round2(budget - spent)), "Left"],
+                ]).map(([value, label]) => <div key={label}><b>{value}</b><span>{label}</span></div>)}
               </div>
             )}
             <DeptTabs style={{ marginBottom: 24 }}>
               <DeptTab $active={view === "add"} onClick={() => setView("add")}>{editingId ? "Edit receipt" : "Add receipt"}</DeptTab>
               <DeptTab $active={view === "review"} onClick={() => { setView("review"); load(); }}>{treasurer ? "Review" : "My receipts"}{pendingCount ? ` (${pendingCount})` : ""}</DeptTab>
               {data.projectList && <DeptTab $active={view === "projects"} onClick={() => setView("projects")}>Projects</DeptTab>}
+              {data.sponsors && <DeptTab $active={view === "sponsors"} onClick={() => setView("sponsors")}>Sponsors</DeptTab>}
               {treasurer && <DeptTab $active={view === "report"} onClick={() => setView("report")}>Report</DeptTab>}
             </DeptTabs>
             {view === "add" ? addView() : view === "review" || !treasurer ? reviewView() : view === "projects" ? (
               <ProjectsView projects={projectList} receipts={receipts} year={year} setYear={setYear} given={given}
-                yearBudget={data.yearBudgets?.[year] || 0}
+                yearBudget={data.yearBudgets?.[year] || 0} budget={budget} sponsorMoney={sponsorMoney} sponsors={sponsors}
                 save={async (fn, args, done) => { setData(await receiptsCall<ReceiptsState>(fn, ...args)); setToast(done); }}
                 openReceipt={setOpenId}
                 openReport={(name) => { setFrom(""); setTo(""); setReportProject(name); setView("report"); window.scrollTo({ top: 0 }); }} />
+            ) : view === "sponsors" ? (
+              <SponsorsView sponsors={sponsors} projects={saved} year={year} setYear={setYear}
+                save={async (fn, args, done) => { setData(await receiptsCall<ReceiptsState>(fn, ...args)); setToast(done); }} />
             ) : reportView()}
             <dialog ref={dialogRef} onClose={closeDialog} aria-label="Receipt details">{open && details(open)}{open && toast && <div className="toast" role="status">{toast}</div>}</dialog>
             {!open && toast && <div className="toast" role="status">{toast}</div>}

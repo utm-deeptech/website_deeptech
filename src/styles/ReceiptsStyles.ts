@@ -101,15 +101,46 @@ export const ReceiptsBody = styled.div`
   .cat { display: grid; grid-template-columns: 150px minmax(0, 1fr) auto; gap: 12px; align-items: center; margin-top: 8px; font-size: 14.5px; }
   .line { display: grid; grid-template-columns: 92px minmax(0, 1fr) auto; gap: 12px; width: 100%; padding: 11px 0; text-align: left; color: inherit; background: none; border: 0; border-bottom: 1px solid ${({ theme }) => theme.colors.border}; }
 
+  .pair { padding: 9px 0; font-size: 14.5px; border-bottom: 1px solid ${({ theme }) => theme.colors.border}; }
+  .pair button, .promise button { min-height: 36px; padding: 4px 12px; }
+  .deals { border: 1px solid ${({ theme }) => theme.colors.border}; border-radius: ${({ theme }) => theme.radii.md}; overflow: hidden; }
+  .deals th { background: ${({ theme }) => theme.colors.paperLight}; }
+  .deals th, .deals td { padding: 13px 14px; vertical-align: middle; }
+  .deals tbody tr { cursor: pointer; }
+  .deals tbody tr:hover { background: ${({ theme }) => theme.colors.gray50}; }
+  .deals tr:last-child td { border-bottom: 0; }
+  .deals td button { min-height: 0; padding: 0; text-align: left; font-weight: 600; font-size: 15px; color: inherit; background: none; border: 0; overflow-wrap: anywhere; }
+  .deals .late { color: #b91c1c; }
+  .promise { display: grid; grid-template-columns: minmax(0, 1fr) 160px 44px; gap: 8px; margin-top: 8px; }
+  .promise input { margin: 0; }
+  .promise button { min-height: 44px; padding: 0; }
+  label.tick { display: flex; gap: 10px; align-items: center; min-height: 44px; font-size: 15px; font-weight: 400; color: inherit; }
+  label.tick input { flex: none; width: 20px; min-height: 20px; height: 20px; margin: 0; accent-color: ${({ theme }) => theme.colors.accent}; }
+  .ask { padding: 16px; border-radius: ${({ theme }) => theme.radii.md}; background: ${({ theme }) => theme.colors.paperLight}; }
+  .pay { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)) auto; gap: 10px; align-items: end; }
+
   .toast { position: fixed; left: 50%; bottom: 20px; z-index: 300; max-width: 92vw; padding: 12px 20px; transform: translateX(-50%); border-radius: 10px; background: ${({ theme }) => theme.colors.navy}; color: #fff; box-shadow: ${({ theme }) => theme.shadows.lg}; }
 
   @media (max-width: 800px) {
+    .deals { border: 0; border-radius: 0; overflow: visible; }
+    .deals table, .deals tbody { display: block; }
+    .deals thead { display: none; }
+    .deals tbody tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 14px; margin-bottom: 12px; padding: 16px; border: 1px solid ${({ theme }) => theme.colors.border}; border-radius: ${({ theme }) => theme.radii.md}; }
+    .deals td { padding: 0; border: 0; text-align: left; overflow-wrap: anywhere; }
+    .deals td::before { content: attr(data-label); display: block; font-size: 12.5px; color: ${({ theme }) => theme.colors.textMuted}; }
+    .deals td:first-child::before, .deals td.state::before { content: none; }
+    .deals td.state { order: -1; text-align: right; }
+    .deals td:first-child { order: -2; }
     .cols { grid-template-columns: minmax(0, 1fr); gap: 22px; }
     .drop { min-height: 180px; }
     .figs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   }
   @media (max-width: 560px) {
     .filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .promise { grid-template-columns: minmax(0, 1fr) 44px; }
+    .promise input:first-child { grid-column: 1 / -1; }
+    .pay { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .pay button { grid-column: 1 / -1; }
     .mini { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .cat { grid-template-columns: 100px minmax(0, 1fr) auto; }
     .tools label { width: calc(50% - 6px); }
