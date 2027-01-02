@@ -156,10 +156,15 @@ export function Footer() {
                   </a>
                 </li>
                 <li>
-                  <span>UTM Skudai, Johor</span>
-                </li>
-                <li>
-                  <span>Malaysia</span>
+                  <a
+                    href="https://www.google.com/maps/search/?api=1&query=V01%20UTM%2C%20Skudai%2C%2081300%20Johor%20Bahru%2C%20Johor"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    V01, UTM Skudai,
+                    <br />
+                    81300 Johor Bahru, Johor, Malaysia
+                  </a>
                 </li>
                 <li>
                   <a
